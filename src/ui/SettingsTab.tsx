@@ -176,7 +176,12 @@ function Sharing() {
 }
 
 function buildCsv(rows: string[][]): string {
-  const esc = (f: string) => (/[",\n]/.test(f) ? `"${f.replace(/"/g, '""')}"` : f);
+  // 엑셀 수식 주입 방지: =, +, -, @, 탭, CR로 시작하는 글자는 앞에 '를 붙여 글자로 취급 (금액 열은 숫자라 제외)
+  const neutralize = (f: string) => (/^[=+\-@\t\r]/.test(f) && !/^-?\d+$/.test(f) ? `'${f}` : f);
+  const esc = (raw: string) => {
+    const f = neutralize(raw);
+    return /[",\n\r]/.test(f) ? `"${f.replace(/"/g, '""')}"` : f;
+  };
   // BOM: 엑셀에서 한글이 깨지지 않도록
   return '﻿' + [['날짜', '구분', '카테고리', '금액', '메모', '작성자'], ...rows].map((r) => r.map(esc).join(',')).join('\n');
 }

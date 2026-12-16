@@ -142,10 +142,11 @@ export async function joinWithCode(rawCode: string, uid: string, myName: string)
   if (!invite.exists()) throw new Error('초대 코드를 찾을 수 없어요. 코드를 다시 확인해 주세요.');
   const { ledgerId, expiresAt } = invite.data();
   if (expiresAt instanceof Timestamp && expiresAt.toDate() < new Date()) throw new Error('만료된 초대 코드예요. 새 코드를 받아 주세요.');
-  await updateDoc(ledgerRef(ledgerId), {
-    members: arrayUnion(uid), [`memberNames.${uid}`]: myName, joinCode: code,
-  });
-  await deleteDoc(doc(db, 'invites', code)).catch(() => undefined);
+  // 참여와 초대 코드 삭제를 한 번에 처리 (보안 규칙: 초대 코드는 한 번만 사용 가능)
+  const batch = writeBatch(db);
+  batch.update(ledgerRef(ledgerId), { members: arrayUnion(uid), [`memberNames.${uid}`]: myName, joinCode: code });
+  batch.delete(doc(db, 'invites', code));
+  await batch.commit();
   await saveProfile(uid, { currentLedgerId: ledgerId });
   return ledgerId;
 }

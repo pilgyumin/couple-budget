@@ -38,7 +38,7 @@ export async function processInboxItem(ledgerId: string, item: QueryDocumentSnap
   if (parsed.type === 'ignored') {
     log = { ...base, status: 'ignored', result: `무시: ${parsed.reason}` };
   } else if (parsed.tx.kind === 'cancel') {
-    entryToDelete = await findOriginalPayment(ledgerId, parsed.tx, sentAt);
+    entryToDelete = await findOriginalPayment(ledgerId, parsed.tx, sentAt, author.uid);
     const label = `${parsed.tx.merchant ?? '가맹점 미확인'} ${won(parsed.tx.amount)}`;
     log = entryToDelete
       ? { ...base, status: 'cancelled', result: `취소: ${label} 결제 기록을 삭제했어요` }
@@ -88,10 +88,16 @@ async function isDuplicate(ledgerId: string, tx: ParsedTransaction, isIncome: bo
   return nearby.some((e) => e.amount === tx.amount && e.isIncome === isIncome && sameMerchant(e.merchant ?? e.memo, tx.merchant));
 }
 
-async function findOriginalPayment(ledgerId: string, tx: ParsedTransaction, at: Date): Promise<Entry | null> {
+/**
+ * 취소 알림으로 지울 원래 결제를 찾는다. 위조된 알림으로 기록이 지워지지 않도록 조건을 좁게 둔다:
+ * 같은 사람의 키로 자동 기록된 지출만, 가맹점이 양쪽 모두 확인되고 같을 때만.
+ */
+async function findOriginalPayment(ledgerId: string, tx: ParsedTransaction, at: Date, authorUid: string): Promise<Entry | null> {
+  if (!tx.merchant || !authorUid) return null;
   const recent = await entriesBetween(ledgerId, new Date(at.getTime() - CANCEL_LOOKBACK_MS), new Date(at.getTime() + 60_000));
   return recent
-    .filter((e) => !e.isIncome && e.amount === tx.amount && sameMerchant(e.merchant ?? e.memo, tx.merchant))
+    .filter((e) => !e.isIncome && e.source === 'auto' && e.authorUid === authorUid && e.amount === tx.amount
+      && !!e.merchant && sameMerchant(e.merchant, tx.merchant))
     .sort((a, b) => b.date.getTime() - a.date.getTime())[0] ?? null;
 }
 

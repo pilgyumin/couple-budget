@@ -10,7 +10,8 @@
     "dev:emulator": "vite --mode emulator",
     "build:emulator": "vite build --mode emulator",
     "deploy": "npm run build && firebase deploy --only hosting,firestore:rules",
-    "e2e": "node e2e/run-all.cjs"
+    "e2e": "node e2e/run-all.cjs",
+    "test:rules": "firebase emulators:exec --project demo-couplebudget --only auth,firestore \"node e2e/security.cjs\""
   },
   "keywords": [],
   "author": "",
