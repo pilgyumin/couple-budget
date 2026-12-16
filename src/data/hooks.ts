@@ -1,7 +1,7 @@
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import {
   collection, limit, onSnapshot, orderBy, query, Timestamp, where,
-  type DocumentData, type DocumentReference, type DocumentSnapshot, type Query, type QueryDocumentSnapshot,
+  type DocumentData, type DocumentReference, type FirestoreError, type DocumentSnapshot, type Query, type QueryDocumentSnapshot,
   type QuerySnapshot, type SnapshotListenOptions,
 } from 'firebase/firestore';
 import { useEffect, useRef, useState } from 'react';
@@ -16,14 +16,15 @@ import type { Category, Entry, InboxLog, Ledger, Profile } from './types';
  * 실시간 구독. 권한 오류 등으로 끊기면 잠시 뒤 다시 연결한다.
  * (예: 가계부를 막 만들거나 참여한 직후, 서버 반영 전에 구독이 시작되면 한 번 거부될 수 있음)
  */
-function resilient(subscribe: (onError: () => void) => () => void): () => void {
+function resilient(subscribe: (onError: (e: FirestoreError) => void) => () => void, onFail?: (e: FirestoreError) => void): () => void {
   let stopped = false;
   let attempt = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let unsubscribe = () => {};
   const start = () => {
-    unsubscribe = subscribe(() => {
+    unsubscribe = subscribe((e) => {
       if (stopped) return;
+      onFail?.(e);
       timer = setTimeout(start, Math.min(500 * 2 ** attempt++, 15000));
     });
   };
@@ -39,8 +40,8 @@ function listenQuery(q: Query<DocumentData>, onNext: (s: QuerySnapshot<DocumentD
   return resilient((onError) => onSnapshot(q, options, onNext, onError));
 }
 
-function listenDoc(ref: DocumentReference<DocumentData>, onNext: (s: DocumentSnapshot<DocumentData>) => void) {
-  return resilient((onError) => onSnapshot(ref, onNext, onError));
+function listenDoc(ref: DocumentReference<DocumentData>, onNext: (s: DocumentSnapshot<DocumentData>) => void, onFail?: (e: FirestoreError) => void) {
+  return resilient((onError) => onSnapshot(ref, onNext, onError), onFail);
 }
 
 export function useAuthUser(): User | null | undefined {
@@ -49,9 +50,14 @@ export function useAuthUser(): User | null | undefined {
   return user;
 }
 
-export function useProfile(uid: string): Profile | null | undefined {
-  const [profile, setProfile] = useState<Profile | null | undefined>(undefined);
-  useEffect(() => listenDoc(profileRef(uid), (s) => setProfile(s.exists() ? (s.data() as Profile) : null)), [uid]);
+/** 내 프로필. 'denied'는 보안 규칙의 허용 목록에 없는 계정(내 프로필조차 읽을 수 없음). */
+export function useProfile(uid: string): Profile | null | undefined | 'denied' {
+  const [profile, setProfile] = useState<Profile | null | undefined | 'denied'>(undefined);
+  useEffect(() => listenDoc(
+    profileRef(uid),
+    (s) => setProfile(s.exists() ? (s.data() as Profile) : null),
+    (e) => { if (e.code === 'permission-denied') setProfile('denied'); },
+  ), [uid]);
   return profile;
 }
 

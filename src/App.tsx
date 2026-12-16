@@ -1,6 +1,7 @@
-import type { User } from 'firebase/auth';
+import { signOut, type User } from 'firebase/auth';
 import { useCallback, useMemo, useState } from 'react';
 import { saveProfile } from './data/api';
+import { auth } from './firebase';
 import { useAuthUser, useCategories, useInboxProcessor, useLedgers, useProfile } from './data/hooks';
 import type { Entry, Ledger } from './data/types';
 import { startOfMonth } from './lib/format';
@@ -33,8 +34,10 @@ export default function App() {
 const Splash = () => <div className="splash"><img src={import.meta.env.BASE_URL + 'icon-192.png'} alt="" width={72} height={72} /></div>;
 
 function SignedIn({ user, toast }: { user: User; toast: (m: string) => void }) {
-  const profile = useProfile(user.uid);
+  const profileState = useProfile(user.uid);
   const ledgers = useLedgers(user.uid);
+  if (profileState === 'denied') return <NotAllowed email={user.email} />;
+  const profile = profileState;
   const myName = profile?.name || user.displayName || '';
 
   if (profile === undefined || ledgers === undefined) return <Splash />;
@@ -43,6 +46,19 @@ function SignedIn({ user, toast }: { user: User; toast: (m: string) => void }) {
 
   const ledger = ledgers.find((l) => l.id === profile?.currentLedgerId) ?? ledgers[0];
   return <Main key={ledger.id} uid={user.uid} myName={myName} ledger={ledger} ledgers={ledgers} toast={toast} />;
+}
+
+function NotAllowed({ email }: { email: string | null }) {
+  return (
+    <div className="auth">
+      <div className="card" style={{ textAlign: 'center', padding: 24 }}>
+        <div style={{ fontSize: 40 }}>🔒</div>
+        <h2>사용할 수 없는 계정이에요</h2>
+        <p className="muted">{email ?? '이 계정'}은(는) 이 가계부를 쓸 수 있는 계정 목록에 없어요.</p>
+        <button className="primary" onClick={() => signOut(auth)}>로그아웃</button>
+      </div>
+    </div>
+  );
 }
 
 function NameSetup({ uid }: { uid: string }) {

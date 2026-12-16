@@ -103,6 +103,21 @@ npm run deploy                      # 빌드 + 웹사이트 + 보안 규칙 배�
 
 이후 코드를 수정하면 GitHub Pages는 `main`에 올리기만 하면, Firebase Hosting은 `npm run deploy`를 다시 하면 됩니다. 폰에는 자동으로 반영됩니다.
 
+## 우리 둘만 쓰게 막기 (선택)
+기본은 앱 주소를 아는 누구나 가입할 수 있습니다(남의 가계부는 볼 수 없음). 두 분 계정만 쓰게 하려면:
+1. **두 분 모두 먼저 가입**합니다.
+2. Firebase 콘솔 → **Firestore Database → 규칙** 탭에서 `allowedEmails` 부분을 찾아 두 분 이메일을 **소문자로** 넣고 **게시**합니다.
+   ```
+   function allowedEmails() {
+     return ['husband@example.com', 'wife@example.com'];
+   }
+   ```
+3. 목록에 없는 계정은 가입은 되지만 "사용할 수 없는 계정이에요" 화면만 보이고, 어떤 데이터도 읽거나 쓸 수 없습니다.
+   - 모르는 계정이 생겼다면 **Authentication → Users**에서 삭제하면 됩니다.
+4. 나중에 저장소의 `firestore.rules`를 다시 복사해 붙여넣을 때는 이 목록이 빈 값으로 돌아가니 다시 넣어 주세요.
+
+> 이메일은 Firebase 콘솔에만 넣고 저장소 파일에는 넣지 마세요(저장소는 공개라서).
+
 ## 알림 자동 입력 설정 (iOS 27 이상, 각자 한 번)
 앱의 **설정 → ⚡ 알림으로 자동 입력** 화면에 URL·키 복사 버튼과 단계별 안내가 있습니다.
 
