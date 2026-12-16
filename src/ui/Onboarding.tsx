@@ -12,7 +12,10 @@ export function Onboarding({ uid, myName, onError }: { uid: string; myName: stri
     try {
       await task();
     } catch (e) {
-      onError(e instanceof Error ? e.message : '문제가 생겼어요.');
+      const denied = (e as { code?: string })?.code === 'permission-denied';
+      onError(denied
+        ? '권한이 없어요. Firebase 보안 규칙이 최신인지, 허용 이메일 목록에 내 이메일이 있는지 확인해 주세요.'
+        : e instanceof Error ? e.message : '문제가 생겼어요.');
     } finally {
       setBusy(false);
     }
