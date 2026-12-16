@@ -30,7 +30,7 @@ export default function App() {
   );
 }
 
-const Splash = () => <div className="splash"><img src="/icon-192.png" alt="" width={72} height={72} /></div>;
+const Splash = () => <div className="splash"><img src={import.meta.env.BASE_URL + 'icon-192.png'} alt="" width={72} height={72} /></div>;
 
 function SignedIn({ user, toast }: { user: User; toast: (m: string) => void }) {
   const profile = useProfile(user.uid);

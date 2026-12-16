@@ -1,8 +1,10 @@
 // 앱 화면(정적 파일)만 캐시한다. 가계부 데이터는 Firebase가 기기에 따로 저장한다.
-const CACHE = 'couple-budget-v1';
+const CACHE = 'couple-budget-v2';
+// 서비스 워커가 있는 폴더 기준 경로 (루트든 /저장소이름/ 이든 동작)
+const ROOT = new URL('./', self.location).pathname;
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(['/', '/manifest.webmanifest', '/icon-192.png'])));
+  event.waitUntil(caches.open(CACHE).then((c) => c.addAll([ROOT, ROOT + 'manifest.webmanifest', ROOT + 'icon-192.png'])));
   self.skipWaiting();
 });
 
@@ -23,9 +25,9 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(req).then((res) => {
         const copy = res.clone();
-        caches.open(CACHE).then((c) => c.put('/', copy));
+        caches.open(CACHE).then((c) => c.put(ROOT, copy));
         return res;
-      }).catch(() => caches.match('/')),
+      }).catch(() => caches.match(ROOT)),
     );
     return;
   }

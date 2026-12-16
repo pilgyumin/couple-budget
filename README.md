@@ -4,7 +4,8 @@
 Safari에서 **홈 화면에 추가**하면 앱처럼 쓸 수 있고, Apple Developer Program 없이 **무료로 계속** 쓸 수 있습니다.
 
 - 화면: React + TypeScript (Vite)
-- 서버: Firebase 무료 플랜(Spark): 로그인, 데이터베이스(Firestore), 웹 호스팅. 카드 등록 없음
+- 서버: Firebase 무료 플랜(Spark): 로그인, 데이터베이스(Firestore). 카드 등록 없음
+- 앱 주소(웹 호스팅): GitHub Pages(무료, 아이패드만으로 설정 가능) 또는 Firebase Hosting
 - 알림 자동 입력: 아이폰 단축어(iOS 27 알림 자동화) → Firestore에 원문 전송 → 앱이 해석해서 기록
 
 ## 기능
@@ -18,7 +19,8 @@ Safari에서 **홈 화면에 추가**하면 앱처럼 쓸 수 있고, Apple Deve
 
 ## 처음 설치 (한 번만, 약 20분)
 
-컴퓨터가 한 번 필요합니다. **Windows나 Mac 둘 다 됩니다.** Xcode는 필요 없습니다.
+**컴퓨터 없이 아이패드(또는 아이폰) Safari만으로** 할 수 있습니다: 1단계 → 2단계 → 4단계.
+컴퓨터가 있다면 2단계 대신 3단계(Firebase Hosting)로 해도 됩니다.
 
 ### 1. Firebase 프로젝트 만들기
 1. [console.firebase.google.com](https://console.firebase.google.com)에 구글 계정으로 로그인 → **프로젝트 추가**
@@ -26,11 +28,51 @@ Safari에서 **홈 화면에 추가**하면 앱처럼 쓸 수 있고, Apple Deve
 2. 왼쪽 메뉴 **빌드 → Authentication → 시작하기 → 이메일/비밀번호** → 사용 설정 → 저장
 3. **빌드 → Firestore Database → 데이터베이스 만들기**
    - 위치: **asia-northeast3 (서울)**
-   - **프로덕션 모드**로 시작 (보안 규칙은 아래 배포 때 올라갑니다)
+   - **프로덕션 모드**로 시작 (보안 규칙은 2단계 또는 3단계에서 넣습니다)
 4. **프로젝트 설정(톱니바퀴) → 내 앱 → 웹(</>)** → 앱 등록 (호스팅 체크는 안 해도 됨)
    - 화면에 나오는 `firebaseConfig` 값을 복사해 둡니다.
 
-### 2. 설정값 넣기
+### 2. 아이패드만으로 배포: GitHub Pages (추천)
+앱 주소는 `https://<깃허브아이디>.github.io/couple-budget/` 형태가 됩니다. 코드를 올리면 GitHub가 알아서 빌드해서 올려 줍니다.
+
+**2-1. 코드가 들어 있는 GitHub 저장소**
+- [github.com](https://github.com)에 가입하고, 이 코드를 `couple-budget` 같은 이름의 저장소에 올립니다(Claude가 올려 드리는 경우 이 단계는 끝난 상태입니다).
+- 저장소 이름을 바꿔도 됩니다. 주소의 마지막 부분이 저장소 이름이 됩니다.
+
+**2-2. GitHub Pages 켜기**
+저장소 → **Settings → Pages → Build and deployment → Source: `GitHub Actions`** 선택.
+
+**2-3. Firebase 설정값 6개 넣기**
+저장소 → **Settings → Secrets and variables → Actions → `Variables` 탭 → New repository variable**로 아래 6개를 하나씩 추가합니다. 값은 1단계 4번에서 복사한 `firebaseConfig`에서 가져옵니다.
+
+| Name | firebaseConfig 항목 | 예시 |
+|---|---|---|
+| `VITE_FIREBASE_API_KEY` | apiKey | `AIza...` |
+| `VITE_FIREBASE_AUTH_DOMAIN` | authDomain | `our-budget.firebaseapp.com` |
+| `VITE_FIREBASE_PROJECT_ID` | projectId | `our-budget` |
+| `VITE_FIREBASE_STORAGE_BUCKET` | storageBucket | `our-budget.firebasestorage.app` |
+| `VITE_FIREBASE_MESSAGING_SENDER_ID` | messagingSenderId | `1234567890` |
+| `VITE_FIREBASE_APP_ID` | appId | `1:1234567890:web:abc123` |
+
+> 값에 따옴표(`"`)는 빼고 넣으세요. API 키는 앱에 공개되는 값이라 비밀이 아닙니다(Secrets 탭이 아니라 Variables 탭에 넣어도 됩니다). 데이터 보호는 보안 규칙이 합니다.
+
+**2-4. 배포 실행**
+저장소 → **Actions → 배포 → Run workflow**. 2~3분 뒤 초록색 체크가 뜨면 끝입니다. 체크 옆 `deploy` 아래에 앱 주소가 나옵니다.
+- 빨간색 X가 뜨면 눌러서 내용을 보세요. "Firebase 설정값이 없습니다"면 2-3단계 이름 철자를 확인합니다.
+- 이후 코드가 `main`에 올라올 때마다 자동으로 다시 배포됩니다.
+
+**2-5. 보안 규칙 넣기 (중요)**
+1. 저장소에서 `firestore.rules` 파일을 열고 오른쪽 위 **복사 버튼**(Copy raw file)을 누릅니다.
+2. Firebase 콘솔 → **Firestore Database → 규칙(Rules)** 탭 → 기존 내용을 모두 지우고 붙여넣기 → **게시**.
+3. 나중에 `firestore.rules`가 바뀌면 이 과정을 다시 해야 합니다(자동 배포에 포함되지 않음).
+
+**2-6. 로그인 허용 도메인 추가**
+Firebase 콘솔 → **Authentication → 설정(Settings) → 승인된 도메인 → 도메인 추가** → `<깃허브아이디>.github.io` 입력 → 추가.
+
+> 저장소를 **Private**로 만들면 무료 계정에서는 GitHub Pages를 쓸 수 없습니다. **Public**으로 두세요. 코드에는 비밀번호나 가계부 데이터가 없습니다(데이터는 Firebase에만 저장됩니다).
+
+### 3. (컴퓨터가 있다면) Firebase Hosting으로 배포
+**3-1. 설정값 넣기**  
 압축을 푼 폴더에서 `.env.example`을 복사해 `.env`로 만들고, 위 값을 채웁니다.
 ```
 VITE_FIREBASE_API_KEY=AIza...
@@ -42,7 +84,7 @@ VITE_FIREBASE_APP_ID=1:1234567890:web:abc123
 ```
 > API 키는 앱에 공개되는 값이라 비밀이 아닙니다. 데이터 보호는 `firestore.rules`(보안 규칙)가 합니다.
 
-### 3. 배포
+**3-2. 배포**  
 [Node.js](https://nodejs.org) LTS를 설치한 뒤, 터미널(Windows는 PowerShell)에서 폴더로 이동해 실행합니다.
 ```bash
 npm install
@@ -53,13 +95,13 @@ npm run deploy                      # 빌드 + 웹사이트 + 보안 규칙 배�
 끝나면 `https://<프로젝트ID>.web.app` 주소가 나옵니다. 이게 앱 주소입니다.
 
 ### 4. 아이폰에 설치 (두 분 각자)
-1. **Safari**로 앱 주소 열기 (크롬 앱에서는 안 됩니다)
+1. **Safari**로 앱 주소 열기 (크롬 앱에서는 안 됩니다). 주소 끝의 `/`까지 포함하세요.
 2. 아래 **공유 버튼(□↑)** → **홈 화면에 추가**
 3. 홈 화면 아이콘으로 실행 → 각자 이메일로 가입
 4. 한 분이 가계부를 만들고 **설정 → 함께 쓰기 → 배우자 초대 코드 만들기** → 메시지로 보내기
 5. 다른 분이 시작 화면에서 **초대 코드로 참여하기**
 
-이후 코드를 수정하면 `npm run deploy`만 다시 하면 됩니다. 폰에는 자동으로 반영됩니다.
+이후 코드를 수정하면 GitHub Pages는 `main`에 올리기만 하면, Firebase Hosting은 `npm run deploy`를 다시 하면 됩니다. 폰에는 자동으로 반영됩니다.
 
 ## 알림 자동 입력 설정 (iOS 27 이상, 각자 한 번)
 앱의 **설정 → ⚡ 알림으로 자동 입력** 화면에 URL·키 복사 버튼과 단계별 안내가 있습니다.
@@ -93,7 +135,7 @@ npm run deploy                      # 빌드 + 웹사이트 + 보안 규칙 배�
 | 저장 공간 | 1GB | 기록 1만 건이어도 수 MB |
 | 읽기 | 하루 5만 건 | 앱을 여러 번 열어도 수백~수천 건 |
 | 쓰기 | 하루 2만 건 | 수십 건 |
-| 호스팅 | 저장 10GB, 전송 하루 360MB | 앱 파일 약 0.3MB, 한 번 받으면 폰에 저장됨 |
+| 호스팅 | GitHub Pages: 사이트 1GB, 월 100GB 전송 / Firebase Hosting: 저장 10GB, 하루 360MB | 앱 파일 약 0.3MB, 한 번 받으면 폰에 저장됨 |
 
 한도를 넘어도 요금이 청구되지 않고, 그날 사용만 멈춥니다(무료 플랜은 카드 등록이 없음).
 
