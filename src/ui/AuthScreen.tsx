@@ -31,6 +31,9 @@ export function AuthScreen() {
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    if (mode === 'signup' && !name.trim()) return setMessage('가계부에 표시될 이름을 입력해 주세요. 이미 가입했다면 아래 "로그인"을 눌러 주세요.');
+    if (!email.trim()) return setMessage('이메일을 입력해 주세요.');
+    if (password.length < 6) return setMessage('비밀번호는 6자 이상이어야 해요.');
     setBusy(true);
     setMessage(null);
     try {
@@ -65,7 +68,7 @@ export function AuthScreen() {
         <h1>우리 가계부</h1>
         <p>둘이 함께 쓰는 가계부</p>
       </div>
-      <form className="card form" onSubmit={submit}>
+      <form className="card form" onSubmit={submit} noValidate>
         {mode === 'signup' && (
           <label>
             <span>가계부에 표시될 내 이름</span>
@@ -82,7 +85,7 @@ export function AuthScreen() {
             autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} />
         </label>
         {message && <p className="form-message">{message}</p>}
-        <button className="primary" type="submit" disabled={busy || (mode === 'signup' && !name.trim())}>
+        <button className="primary" type="submit" disabled={busy}>
           {busy ? '잠시만요…' : mode === 'signup' ? '가입하고 시작하기' : '로그인'}
         </button>
         <div className="auth-links">
