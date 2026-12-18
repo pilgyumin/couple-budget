@@ -1,5 +1,5 @@
 // 앱 화면(정적 파일)만 캐시한다. 가계부 데이터는 Firebase가 기기에 따로 저장한다.
-const CACHE = 'couple-budget-v2';
+const CACHE = 'couple-budget-v3';
 // 서비스 워커가 있는 폴더 기준 경로 (루트든 /저장소이름/ 이든 동작)
 const ROOT = new URL('./', self.location).pathname;
 

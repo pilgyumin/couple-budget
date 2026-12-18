@@ -148,7 +148,7 @@ function Sharing() {
 
   const share = async () => {
     if (!invite) return;
-    const text = `우리 가계부에 초대할게요!\n앱 주소: ${location.origin + import.meta.env.BASE_URL}\n초대 코드: ${invite.code}`;
+    const text = `우가우가 가계부에 초대할게요!\n앱 주소: ${location.origin + import.meta.env.BASE_URL}\n초대 코드: ${invite.code}`;
     try {
       if (navigator.share) await navigator.share({ text });
       else { await navigator.clipboard.writeText(text); toast('초대 메시지를 복사했어요'); }

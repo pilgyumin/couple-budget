@@ -65,7 +65,7 @@ export function AuthScreen() {
     <div className="auth">
       <div className="auth-hero">
         <img src={import.meta.env.BASE_URL + 'icon-192.png'} alt="" width={88} height={88} />
-        <h1>우리 가계부</h1>
+        <h1>우가우가</h1>
         <p>둘이 함께 쓰는 가계부</p>
       </div>
       <form className="card form" onSubmit={submit} noValidate>
